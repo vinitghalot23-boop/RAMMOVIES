@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAM MOVIES – Cinematic Client Gallery</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Poppins,Arial,sans-serif;
+  color:#fff;
+  overflow-x:hidden;
+}
+
+/* VIDEO BACKGROUND */
+.video-bg{
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  overflow:hidden;
+}
+.video-bg video{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* DARK OVERLAY */
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.65);
+  z-index:-1;
+}
+
+/* WATERMARK TEXT */
+.watermark{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:140px;
+  letter-spacing:22px;
+  font-weight:900;
+  color:rgba(255,215,0,0.06);
+  pointer-events:none;
+}
+
+.wrapper{padding:20px}
+
+/* HEADER */
+.header{
+  text-align:center;
+  margin-bottom:30px;
+}
+.header img{
+  width:150px;
+  height:150px;
+  border-radius:50%;
+  border:4px solid gold;
+  box-shadow:0 0 40px rgba(255,215,0,0.9);
+  object-fit:cover;
+}
+.header h1{
+  margin:15px 0 5px;
+  letter-spacing:6px;
+}
+.header span{
+  color:gold;
+  letter-spacing:3px;
+  font-size:14px;
+}
+
+/* CARD */
+.card{
+  max-width:420px;
+  margin:18px auto;
+  padding:20px;
+  border-radius:16px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter: blur(14px);
+  box-shadow:0 15px 50px rgba(0,0,0,.9);
+}
+
+input,button{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border-radius:8px;
+  border:none;
+  font-size:15px;
+}
+input{background:#111;color:#fff}
+button{
+  background:linear-gradient(135deg,gold,#ffb700);
+  font-weight:700;
+  cursor:pointer;
+}
+
+.hidden{display:none}
+
+/* EYE */
+.eye{position:relative}
+.eye span{
+  position:absolute;
+  right:12px;
+  top:50%;
+  transform:translateY(-50%);
+  cursor:pointer;
+  color:gold;
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+th,td{
+  border:1px solid #333;
+  padding:6px;
+  text-align:center;
+}
+th{color:gold}
+.qr img{width:120px}
+.small{text-align:center;color:gold}
+</style>
+</head>
+
+<body>
+
+<!-- VIDEO BACKGROUND -->
+<div class="video-bg">
+  <video autoplay muted loop playsinline>
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+</div>
+
+<div class="overlay"></div>
+<div class="watermark">RAM MOVIES</div>
+
+<div class="wrapper">
+
+<div class="header">
+  <img src="logo.jpg" alt="RAM MOVIES Logo">
+  <h1>RAM MOVIES</h1>
+  <span>C I N E M A T I C&nbsp;P H O T O G R A P H Y</span>
+</div>
+
+<div class="card" id="clientLoginBox">
+  <h3>Client Login</h3>
+  <input id="loginUsername" placeholder="Username">
+  <div class="eye">
+    <input id="loginPassword" type="password" placeholder="Password">
+    <span onclick="toggle('loginPassword')">👁</span>
+  </div>
+  <button onclick="clientLogin()">Login</button>
+</div>
+
+<div class="card hidden" id="clientView">
+  <h3>Your Photos</h3>
+  <button onclick="openDrive()">Open Google Drive</button>
+</div>
+
+<div class="card" id="adminLoginBox">
+  <h3>Admin Login</h3>
+  <div class="eye">
+    <input id="adminMainPassword" type="password" placeholder="Admin Password">
+    <span onclick="toggle('adminMainPassword')">👁</span>
+  </div>
+  <button onclick="adminLogin()">Enter</button>
+</div>
+
+<div class="card hidden" id="adminPanel">
+  <div class="small" id="clientCount"></div>
+  <input id="adminClientUsername" placeholder="Client Username">
+  <div class="eye">
+    <input id="adminClientPassword" type="password" placeholder="Client Password">
+    <span onclick="toggle('adminClientPassword')">👁</span>
+  </div>
+  <input id="adminClientDrive" placeholder="Google Drive Link">
+  <button onclick="addClient()">Add Client</button>
+
+  <table>
+    <thead>
+      <tr><th>User</th><th>QR</th><th>Delete</th></tr>
+    </thead>
+    <tbody id="clientTable"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+const ADMIN_PASSWORD="RAM@258";
+let clients=JSON.parse(localStorage.getItem("clients"))||{};
+
+function toggle(id){
+  const i=document.getElementById(id);
+  i.type=i.type==="password"?"text":"password";
+}
+function save(){
+  localStorage.setItem("clients",JSON.stringify(clients));
+  render();
+}
+function render(){
+  clientCount.innerText="Total Clients: "+Object.keys(clients).length;
+  clientTable.innerHTML="";
+  for(let u in clients){
+    const qr=`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${location.href}?user=${u}`;
+    clientTable.innerHTML+=`
+      <tr>
+        <td>${u}</td>
+        <td class="qr"><img src="${qr}"></td>
+        <td><button onclick="del('${u}')">X</button></td>
+      </tr>`;
+  }
+}
+function del(u){delete clients[u];save();}
+function adminLogin(){
+  if(adminMainPassword.value===ADMIN_PASSWORD){
+    adminLoginBox.classList.add("hidden");
+    adminPanel.classList.remove("hidden");
+    render();
+  }else alert("Wrong password");
+}
+function addClient(){
+  clients[adminClientUsername.value]={
+    password:adminClientPassword.value,
+    drive:adminClientDrive.value
+  };
+  save();
+  adminClientUsername.value=adminClientPassword.value=adminClientDrive.value="";
+}
+function clientLogin(){
+  const u=loginUsername.value,p=loginPassword.value;
+  if(clients[u]&&clients[u].password===p){
+    localStorage.activeClient=u;
+    clientLoginBox.classList.add("hidden");
+    clientView.classList.remove("hidden");
+  }else alert("Invalid login");
+}
+function openDrive(){
+  window.open(clients[localStorage.activeClient].drive,"_blank");
+}
+</script>
+
+</body>
+</html>
